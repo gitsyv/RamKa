@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рам-ка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15132A">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Рам-ка">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="show" aria-label="Показ снимков"></main>
+
+<div id="clock" hidden><b></b><span></span></div>
+
+<nav id="bar" class="glass">
+  <button data-do="prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button data-do="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path class="p1" d="M9 6v12M15 6v12"/><path class="p2" d="M8 5l11 7-11 7z"/></svg></button>
+  <button data-do="next" aria-label="Вперед"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <i></i>
+  <button data-do="add" aria-label="Добавить фото"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-do="settings" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+</nav>
+
+<section id="empty" class="glow" hidden>
+  <div class="glass card">
+    <img src="icon-192.png" alt="" width="84" height="84">
+    <h1>Рам-ка</h1>
+    <div id="hello">
+      <p>Выбери снимки – они будут сменяться на экране. Копии хранятся только на этом устройстве.</p>
+      <button class="main" data-do="add">Добавить фото</button>
+    </div>
+    <div id="install" hidden>
+      <p>Поставь рамку на экран «Домой», фото добавишь уже там.</p>
+      <ol>
+        <li>Нажми «Поделиться» <svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></li>
+        <li>Выбери «На экран „Домой“»</li>
+        <li>Открой рамку новым значком</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="page" hidden>
+  <header><button data-do="close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Настройки</h2></header>
+  <div class="scroll" id="rows"></div>
+</section>
+
+<section id="photos" class="page" hidden>
+  <header><button data-do="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Снимки</h2><button data-do="all" class="text">Все</button></header>
+  <div class="scroll"><p class="note">Отметь снимки, которые надо убрать из рамки. В галерее они останутся.</p><div id="grid"></div></div>
+  <footer><button class="main red" data-do="remove" disabled>Убрать</button></footer>
+</section>
+
+<div id="ask" class="veil" hidden><div class="box" role="alertdialog" aria-labelledby="askText"><p id="askText"></p><div><button data-do="no">Отмена</button><button data-do="yes" class="danger"></button></div></div></div>
+<div id="busy" class="veil" hidden><div class="box" role="status"><p></p><progress></progress></div></div>
+<div id="toast" class="glass" role="status" hidden></div>
+
+<input id="pick" type="file" accept="image/*" multiple hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
