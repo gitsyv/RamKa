@@ -1,9 +1,11 @@
 import { count, fit, frames, isNight, shuffle } from './logic.js';
 import * as store from './store.js';
+import * as remote from './remote.js';
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
 const BASE = { every: 15, shuffle: true, pairs: true, fill: false, zoom: true, clock: true, date: true, place: 'top', big: false, night: true, from: '23:00', to: '07:00' };
+const plain = (t) => String(t ?? '').replace(/[<>&"]/g, '');
 const LONG = 2000; // длинная сторона копии: с запасом для экрана iPhone 11 (1792)
 
 const s = store.loadSettings(BASE);
@@ -91,6 +93,7 @@ async function show(step) {
     cell.className = 'pic';
     cell.style.width = `${box[i][0]}px`; cell.style.height = `${box[i][1]}px`;
     cell.append(img); row.append(cell);
+    if (frame[i].caption) { const t = document.createElement('p'); t.textContent = frame[i].caption; cell.append(t); }
   });
   el.append(row);
   const old = [...$('#show').children];
@@ -163,6 +166,27 @@ async function shrink(img, max, q) {
   return { w, h, bytes };
 }
 
+/** Копия снимка в хранилище. extra – дополнительные сведения; id по содержимому, если не задан. known – чего не добавлять. */
+async function keep(blob, extra, known) {
+  const src = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const big = await shrink(img, LONG, .86);
+    let { id } = extra;
+    if (!id) {
+      const hash = await crypto.subtle.digest('SHA-256', big.bytes);
+      id = [...new Uint8Array(hash, 0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
+      if (known.has(id)) return null;
+    }
+    const small = await shrink(img, 320, .7);
+    const photo = { ...extra, id, w: big.w, h: big.h, size: big.bytes.byteLength + small.bytes.byteLength };
+    await store.add(photo, big.bytes, small.bytes);
+    return photo;
+  } finally { URL.revokeObjectURL(src); }
+}
+
 async function add(files) {
   if (!files.length) return;
   const busy = $('#busy'), bar = $('#busy progress'), known = new Set(photos.map((p) => p.id));
@@ -173,24 +197,15 @@ async function add(files) {
   for (const [n, file] of files.entries()) {
     $('#busy p').textContent = `Добавляю ${n + 1} из ${files.length}`;
     bar.value = n;
-    const src = URL.createObjectURL(file);
     try {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      const big = await shrink(img, LONG, .86);
-      const hash = await crypto.subtle.digest('SHA-256', big.bytes);
-      const id = [...new Uint8Array(hash, 0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
-      if (known.has(id)) { same++; continue; }
-      const small = await shrink(img, 320, .7);
-      const photo = { id, w: big.w, h: big.h, size: big.bytes.byteLength + small.bytes.byteLength, added, n };
-      await store.add(photo, big.bytes, small.bytes);
-      known.add(id); photos.push(photo); fresh++;
+      const photo = await keep(file, { added, n }, known);
+      if (!photo) { same++; continue; }
+      known.add(photo.id); photos.push(photo); fresh++;
     } catch (e) {
       console.warn(e);
       if (e?.name === 'QuotaExceededError') { full = true; break; }
       bad++;
-    } finally { URL.revokeObjectURL(src); }
+    }
   }
   busy.hidden = true;
   navigator.storage?.persist?.().catch(() => {});
@@ -201,6 +216,62 @@ async function add(files) {
   toast(say.join(', '));
   if (shown('#settings')) rows();
   if (fresh) relay(); else state();
+}
+
+/* ---------- Фото издалека ---------- */
+
+let syncing = false, full = false;
+
+async function take(rid, blob, caption) {
+  const id = `r-${rid}`;
+  if (photos.some((p) => p.id === id)) return true; // уже есть, просто сервер не узнал об этом
+  let photo;
+  try { photo = await keep(blob, { id, caption, added: Date.now(), n: 0 }); } catch (e) {
+    console.warn(e);
+    if (e?.name === 'QuotaExceededError') { full = true; throw e; }
+    return false;
+  }
+  photos.push(photo);
+  return photo;
+}
+
+async function drop(rids) {
+  const ids = new Set(rids.map((r) => `r-${r}`));
+  await store.remove([...ids]);
+  photos = photos.filter((p) => !ids.has(p.id));
+}
+
+async function sync() {
+  if (!remote.link || syncing || full || covered() || document.hidden) return;
+  syncing = true;
+  const had = photos.length, fresh = [];
+  let gone = false;
+  try {
+    await remote.sync(
+      async (...a) => { const p = await take(...a); if (p?.id) fresh.push(p); return !!p; },
+      async (r) => { await drop(r); gone = true; },
+    );
+  } catch (e) { console.warn(e); }
+  syncing = false;
+  if (covered()) return; // открыли настройки: при закрытии показ разложится заново
+  if (!had || gone) relay();
+  if (!had || !fresh.length) return;
+  plan.splice(at + 1, 0, ...fresh.filter((p) => photos.includes(p)).map((p) => [p])); // новое – сразу следующим
+  show(1);
+}
+
+async function pair() {
+  const code = $('#codeInput').value.replace(/\D/g, '');
+  if (code.length !== 8) { $('#codeError').textContent = 'В коде 8 цифр'; return; }
+  $('[data-do=pair]').disabled = true;
+  $('#codeError').textContent = '';
+  try {
+    await remote.pair(code);
+    $('#code').hidden = true;
+    toast('Рамка подключена');
+    rows();
+  } catch (e) { $('#codeError').textContent = e.code === 403 ? 'Код не подошел или устарел. Набери у бота /code' : 'Нет связи с сервером'; }
+  $('[data-do=pair]').disabled = false;
 }
 
 /* ---------- Настройки ---------- */
@@ -252,6 +323,11 @@ function rows() {
       act('Добавить фото', 'add'),
       photos.length && act('Посмотреть и убрать', 'photos', count(photos.length, 'снимок', 'снимка', 'снимков')),
     ], photos.length ? `Копии занимают ${mb < 1 ? 'меньше 1' : Math.round(mb)} МБ и хранятся только на этом устройстве. Если удалить значок рамки, они удалятся тоже.` : ''),
+    ...card('Фото издалека', remote.link ? [
+      row('div', `Рамка «${plain(remote.link.name)}»`, `<em>${new Date(remote.link.last).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</em>`, 'Последняя связь'),
+      act('Отключить', 'leave'),
+    ] : [act('Подключить', 'link')],
+    full ? 'Место на устройстве закончилось: новые снимки ждут на сервере. Убери лишние и открой рамку заново.' : 'Снимки, отправленные боту в Telegram, появляются на рамке сами. Можно подключить несколько рамок: снимок придет на все.'),
     ...card('Показ', [
       pick('every', 'Менять снимок', EVERY),
       sw('shuffle', 'Вперемешку'),
@@ -340,7 +416,11 @@ const actions = {
   pause: () => { wake(); paused = !paused; state(); },
   add: () => $('#pick').click(),
   settings: () => { hush(); $('#settings').hidden = false; rows(); state(); },
-  close: () => { $('#settings').hidden = true; relay(); },
+  close: () => { $('#settings').hidden = true; relay(); sync(); },
+  link: () => { $('#code').hidden = false; $('#codeInput').value = ''; $('#codeError').textContent = ''; $('#codeInput').focus(); },
+  pair,
+  unlink: () => { $('#code').hidden = true; },
+  leave: async () => { if (await ask('Отключить рамку от бота? Снимки на ней останутся.', 'Отключить')) { await remote.leave(); rows(); } },
   photos: () => { $('#photos').hidden = false; grid(); },
   back: () => { $('#photos').hidden = true; rows(); },
   all: () => { const on = marked().length < photos.length; document.querySelectorAll('#grid button').forEach((b) => b.setAttribute('aria-pressed', on)); marks(); },
@@ -381,6 +461,7 @@ $('#show').addEventListener('touchend', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (shown('#ask')) { if (e.key === 'Escape') answer(false); return; }
+  if (shown('#code')) { if (e.key === 'Escape') actions.unlink(); if (e.key === 'Enter') pair(); return; }
   if (e.key === 'Escape') { if (shown('#photos')) actions.back(); else if (shown('#settings')) actions.close(); }
   if (covered() || !photos.length || night) return;
   if (e.key === 'ArrowRight') show(1);
@@ -391,7 +472,8 @@ $('#pick').onchange = (e) => { const f = [...e.target.files]; e.target.value = '
 
 let resizing;
 addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (photos.length && !covered()) relay(); }, 250); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); tick(); } state(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); tick(); sync(); } state(); });
+addEventListener('online', sync);
 
 /* ---------- Запуск ---------- */
 
@@ -416,6 +498,8 @@ async function start() {
   state();
   stayAwake();
   if (photos.length) { lay(); show(1); }
+  sync();
+  setInterval(sync, 120e3);
   root.dataset.ready = '1';
 }
 start();

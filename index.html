@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Рам-ка">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://ramka.yulana.org; style-src 'self' 'unsafe-inline'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -61,6 +61,7 @@
 </section>
 
 <div id="ask" class="veil" hidden><div class="box" role="alertdialog" aria-labelledby="askText"><p id="askText"></p><div><button data-do="no">Отмена</button><button data-do="yes" class="danger"></button></div></div></div>
+<div id="code" class="veil" hidden><div class="box" role="dialog" aria-labelledby="codeText"><p id="codeText">Напиши боту «/code Дом» (или другое имя рамки) и введи код из ответа.</p><input id="codeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="0000 0000" aria-label="Код"><p id="codeError" role="alert"></p><div><button data-do="unlink">Отмена</button><button data-do="pair" class="go">Подключить</button></div></div></div>
 <div id="busy" class="veil" hidden><div class="box" role="status"><p></p><progress></progress></div></div>
 <div id="toast" class="glass" role="status" hidden></div>
 
