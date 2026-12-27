@@ -22,20 +22,22 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .still .pic img { animation-play-state: paused; }
 @keyframes zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 
-/* Часы: без размытия под пластиной, чтобы не греть телефон круглые сутки */
-#clock { position: absolute; bottom: calc(20px + var(--b)); padding: 10px 20px 12px; border-radius: 24px; background: rgba(21,19,42,.42); border: 1px solid rgba(255,255,255,.22); pointer-events: none; transition: opacity .6s, transform .4s; }
-#clock.left { left: calc(20px + var(--l)); }
-#clock.right { right: calc(20px + var(--r)); text-align: right; }
-#clock b { display: block; font-size: 46px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
-#clock span { display: block; font-size: 15px; opacity: .88; }
-#clock.big b { font-size: 84px; }
-#clock.big span { font-size: 21px; }
+/* Часы прямо на снимке. Мягкое затемнение от края и тень держат их читаемыми и на белом небе */
+#clock { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.45), 0 2px 18px rgba(0,0,0,.45); }
+#clock b { display: block; font-size: 64px; font-weight: 500; line-height: 1.08; font-variant-numeric: tabular-nums; }
+#clock span { display: block; font-size: 17px; }
+#clock.big b { font-size: 92px; }
+#clock.big span { font-size: 22px; }
+#clock.top { top: 0; padding: calc(max(12px, 2.4vh) + var(--t)) 20px 56px; background: linear-gradient(rgba(0,0,0,.42), transparent); }
+#clock.bottom, #clock.left, #clock.right { bottom: 0; padding: 56px calc(28px + var(--r)) calc(max(14px, 3vh) + var(--b)) calc(28px + var(--l)); background: linear-gradient(transparent, rgba(0,0,0,.42)); }
+#clock.left { text-align: left; }
+#clock.right { text-align: right; }
 
 /* Ночь: только тусклые часы */
 .night .frame { visibility: hidden; }
 .night #show { background: #000; }
 .night, .night body { background: #000; }
-.night #clock { left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: none; border: 0; pointer-events: none; color: #a8715a; opacity: .5; }
+.night #clock { left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0; background: none; text-shadow: none; color: #a8715a; opacity: .5; }
 .night #clock b { font-size: min(30vw, 44vh); font-weight: 300; }
 .night #clock span { font-size: 20px; }
 
@@ -47,6 +49,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #bar i { width: 1px; height: 26px; background: rgba(255,255,255,.28); margin: 0 4px; }
 .p2 { display: none; fill: currentColor; }
 .paused .p1 { display: none; } .paused .p2 { display: block; }
+
+.low #bar { top: auto; bottom: calc(20px + var(--b)); }
 
 /* Пустая рамка */
 .glow { position: absolute; inset: 0; overflow: auto; display: flex; padding: calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l));
@@ -95,4 +99,4 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .box { background: #2A2740; border-radius: 26px; padding: 22px 24px; width: 100%; max-width: 360px; }
 .box div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; } .box button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-weight: 500; } .box .danger { color: #F2777A; }
 progress { width: 100%; height: 8px; margin-top: 14px; accent-color: #64A7DE; }
-#toast { position: absolute; left: 50%; bottom: calc(24px + var(--b)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 22px; background: rgba(42,39,64,.94); text-align: center; }
+#toast { position: absolute; left: 50%; bottom: calc(130px + var(--b)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 22px; background: rgba(42,39,64,.94); text-align: center; }

@@ -3,7 +3,7 @@ import * as store from './store.js';
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
-const BASE = { every: 15, shuffle: true, pairs: true, fill: false, zoom: true, clock: true, date: true, side: 'left', big: false, night: true, from: '23:00', to: '07:00' };
+const BASE = { every: 15, shuffle: true, pairs: true, fill: false, zoom: true, clock: true, date: true, place: 'top', big: false, night: true, from: '23:00', to: '07:00' };
 const LONG = 2000; // длинная сторона копии: с запасом для экрана iPhone 11 (1792)
 
 const s = store.loadSettings(BASE);
@@ -109,7 +109,8 @@ function state() {
   $('#empty').hidden = photos.length > 0;
   $('#show').classList.toggle('still', !running());
   $('#clock').hidden = !photos.length || !(night || s.clock) || covered();
-  $('#clock').className = `${s.side}${s.big ? ' big' : ''}`;
+  $('#clock').className = `${s.place}${s.big ? ' big' : ''}`;
+  root.classList.toggle('low', s.place === 'top'); // кнопки – с другой стороны от часов
   $('#clock span').hidden = !s.date;
   if (running() && photos.length) timer = setTimeout(() => show(1), s.every * 1000);
 }
@@ -262,7 +263,7 @@ function rows() {
       sw('clock', 'Показывать часы'),
       sw('date', 'Дата'),
       sw('big', 'Крупные'),
-      pick('side', 'Где', [['left', 'Слева'], ['right', 'Справа']]),
+      pick('place', 'Где', [['top', 'Сверху'], ['bottom', 'Снизу'], ['left', 'Снизу слева'], ['right', 'Снизу справа']]),
     ]),
     ...card('Ночь', [
       sw('night', 'Темный экран ночью'),
