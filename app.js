@@ -5,6 +5,7 @@ import * as remote from './remote.js';
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
 const BASE = { every: 15, shuffle: true, pairs: true, fill: false, zoom: true, clock: true, date: true, place: 'top', big: false, night: true, from: '23:00', to: '07:00' };
+const VERSION = '1.2.0'; // та же, что в sw.js
 const plain = (t) => String(t ?? '').replace(/[<>&"]/g, '');
 const LONG = 2000; // длинная сторона копии: с запасом для экрана iPhone 11 (1792)
 
@@ -37,7 +38,8 @@ async function picture(p) {
   return img;
 }
 
-const free = (el) => { el.querySelectorAll('img').forEach((i) => URL.revokeObjectURL(i.src)); el.remove(); };
+// removeAttribute обязателен: без него Safari держит раскрытую картинку в памяти, около 28 МБ на каждую смену
+const free = (el) => { el.querySelectorAll('img').forEach((i) => { URL.revokeObjectURL(i.src); i.removeAttribute('src'); }); el.remove(); };
 
 /** Размер каждого снимка на экране: целиком или на весь экран, если снимок лежит вдоль. */
 function sizes(list) {
@@ -258,6 +260,7 @@ async function sync() {
     await remote.sync(
       async (...a) => { const p = await take(...a); if (p?.id) fresh.push(p); return !!p; },
       async (r) => { await drop(r); gone = true; },
+      () => ({ count: photos.length, version: VERSION, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, have: photos.filter((p) => p.id.startsWith('r-')).map((p) => p.id.slice(2)).slice(-3000) }),
     );
   } catch (e) { console.warn(e); }
   syncing = false;

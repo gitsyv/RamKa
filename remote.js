@@ -24,18 +24,23 @@ async function ask(path, body, wait = 30000) {
 }
 
 export async function pair(code) { save({ ...await ask('/pair', { code }), last: Date.now() }); }
+let said = ''; // последний отчет, чтобы не слать одинаковые
+
 export async function leave() { await ask('/leave', {}).catch(() => {}); save(null); }
 
 /**
  * Забирает новое и убирает лишнее. take(id, blob, caption) кладет снимок в рамку: false – снимок не открылся,
  * исключение – место кончилось, снимок остается ждать на сервере. drop(ids) убирает снимки.
+ * about() – что сейчас на рамке: сколько снимков, версия, часовой пояс, какие из присланных.
  */
-export async function sync(take, drop) {
+export async function sync(take, drop, about) {
   const news = await ask('/feed');
   for (const { id, caption } of news.photos) {
     const ok = await take(id, await ask(`/photo/${id}`, null, 120000), caption);
     await ask('/done', ok ? { photos: [id] } : { failed: [id] }); // по одному: обрыв не заставит качать все заново
   }
   if (news.remove.length) { await drop(news.remove); await ask('/done', { removed: news.remove }); }
+  const now = JSON.stringify(about());
+  if (now !== said) { await ask('/report', JSON.parse(now)); said = now; }
   if (link) save({ ...link, last: Date.now() });
 }
