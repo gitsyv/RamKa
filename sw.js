@@ -1,5 +1,5 @@
 // Рамка открывается без интернета. При выпуске новой версии поменять номер: по нему устройства узнают об обновлении.
-const VERSION = 'ramka-1.1.1';
+const VERSION = 'ramka-1.1.2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'store.js', 'remote.js', 'geologica.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

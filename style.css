@@ -70,6 +70,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .main.red { background: #F2777A; margin: 0; } .main:disabled { opacity: .35; }
 @media (max-height: 460px) { .card { padding: 14px 24px 18px; } .card h1 { font-size: 24px; margin: 4px 0; } .card img { width: 52px; height: 52px; border-radius: 13px; } .card .main { margin-top: 12px; min-height: 48px; } }
 
+.main.soft { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.24); font-weight: 500; margin-top: 10px; }
+@media (max-height: 460px) { .card { max-width: 560px; } .card .main { margin-top: 8px; min-height: 44px; } }
+
 /* Настройки, как в Telegram */
 .page { position: absolute; inset: 0; background: #151E27; display: flex; flex-direction: column; padding: var(--t) var(--r) 0 var(--l); }
 .page header { display: flex; align-items: center; justify-content: center; min-height: 64px; position: relative; flex: none; }

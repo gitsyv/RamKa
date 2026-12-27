@@ -12,6 +12,7 @@ const s = store.loadSettings(BASE);
 let photos = [];
 let plan = [], at = -1;
 let paused = false, night = false, lock = null, lockFails = false;
+let peek = 0; // до этого времени ночь не включается: человек только что настраивал рамку и хочет увидеть результат
 let timer = 0, sleepTimer = 0, turn = 0;
 
 const wide = () => innerWidth > innerHeight;
@@ -110,6 +111,10 @@ function state() {
   root.classList.toggle('paused', paused);
   root.classList.toggle('night', night && photos.length > 0 && !covered());
   $('#empty').hidden = photos.length > 0;
+  $('#helloLink').hidden = !!remote.link;
+  $('#helloText').textContent = remote.link
+    ? `Рамка «${remote.link.name}» подключена. Отправь фото боту в Telegram, через пару минут оно появится здесь.`
+    : 'Добавь фото с этого устройства или подключи рамку к боту в Telegram и присылай их издалека.';
   $('#show').classList.toggle('still', !running());
   $('#clock').hidden = !photos.length || !(night || s.clock) || covered();
   $('#clock').className = `${s.place}${s.big ? ' big' : ''}`;
@@ -134,9 +139,11 @@ function tick() {
     $('#clock b').textContent = time;
     $('#clock span').textContent = now.toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long' });
   }
-  const dark = s.night && isNight(now, s.from, s.to);
+  const dark = s.night && now > peek && isNight(now, s.from, s.to);
   if (dark !== night) { night = dark; state(); }
 }
+
+const linger = () => { peek = Date.now() + 10 * 60e3; tick(); };
 
 /* ---------- Экран не гаснет ---------- */
 
@@ -208,6 +215,7 @@ async function add(files) {
     }
   }
   busy.hidden = true;
+  linger();
   navigator.storage?.persist?.().catch(() => {});
   const say = [fresh ? `Добавлено: ${fresh}` : 'Новых снимков нет'];
   if (same) say.push(`уже были: ${same}`);
@@ -269,7 +277,8 @@ async function pair() {
     await remote.pair(code);
     $('#code').hidden = true;
     toast('Рамка подключена');
-    rows();
+    linger();
+    if (shown('#settings')) rows(); else { state(); sync(); }
   } catch (e) { $('#codeError').textContent = e.code === 403 ? 'Код не подошел или устарел. Набери у бота /code' : 'Нет связи с сервером'; }
   $('[data-do=pair]').disabled = false;
 }
